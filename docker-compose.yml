@@ -1,0 +1,38 @@
+# docker-compose.yml
+version: '3.8'
+
+services:
+  signaling-node:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    ports:
+      - "5000:5000"
+    environment:
+      - NODE_ENV=production
+      - PORT=5000
+      # Allow requests from the browser accessing the client on port 3000
+      - ALLOWED_ORIGINS=http://localhost:3000
+    networks:
+      - p2p-backbone
+
+  client-portal:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+      args:
+        # FIX: This URL is embedded into the browser JS bundle at build time.
+        # The browser (running on the host) reaches the signaling server via
+        # the host's exposed port 5000 — NOT via the Docker service name.
+        # Use localhost:5000 (the host-exposed port) so the browser can reach it.
+        VITE_SIGNAL_SERVER_URL: http://localhost:5000
+    ports:
+      - "3000:80"
+    networks:
+      - p2p-backbone
+    depends_on:
+      - signaling-node
+
+networks:
+  p2p-backbone:
+    driver: bridge
